@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CarWill Fast Food — Menú Beta</title>
+  <title>CarWill Fast Food — Menú Digital</title>
   <style>
     :root {
       --bg: #fffaf5;
@@ -12,9 +12,10 @@
       --muted: #6b5e55;
       --brand: #b91c1c;
       --brand-dark: #991b1b;
-      --accent: #f59e0b;
       --border: #eadfd3;
       --whatsapp: #16a34a;
+      --pill-bg: #fef3c7;
+      --pill-ink: #78350f;
     }
 
     * {
@@ -47,6 +48,33 @@
       opacity: 0.95;
     }
 
+    .sede-box {
+      display: inline-flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 14px;
+      background: rgba(0, 0, 0, 0.22);
+      padding: 6px;
+      border-radius: 999px;
+    }
+
+    .sede-btn {
+      border: none;
+      background: transparent;
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .sede-btn.activa {
+      background: #fff;
+      color: var(--brand-dark);
+    }
+
     .wa-header-btn {
       display: inline-block;
       background: var(--whatsapp);
@@ -59,9 +87,43 @@
     }
 
     main {
-      max-width: 960px;
+      max-width: 980px;
       margin: 0 auto;
       padding: 18px 14px 40px;
+    }
+
+    .sede-info {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      font-size: 0.88rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .sede-badge {
+      background: var(--pill-bg);
+      color: var(--pill-ink);
+      font-weight: 700;
+      font-size: 0.78rem;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .aviso-icopor {
+      background: #fff3cd;
+      border: 1px solid #ffe69c;
+      color: #5c4500;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.84rem;
+      margin-bottom: 14px;
     }
 
     .filtros {
@@ -92,7 +154,7 @@
 
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
       gap: 14px;
     }
 
@@ -118,7 +180,7 @@
 
     .card h2 {
       margin: 0 0 6px;
-      font-size: 1.08rem;
+      font-size: 1.06rem;
     }
 
     .desc {
@@ -141,11 +203,13 @@
       padding: 6px 8px;
       background: #fdf6ee;
       border-radius: 8px;
+      gap: 8px;
     }
 
     .precio {
       font-weight: 700;
       color: var(--ink);
+      white-space: nowrap;
     }
 
     .pedir-btn {
@@ -163,161 +227,469 @@
     .nota-beta {
       margin-top: 24px;
       padding: 12px 14px;
-      background: #fff3cd;
-      border: 1px solid #ffe69c;
+      background: #f3f4f6;
+      border: 1px solid #e5e7eb;
       border-radius: 10px;
-      font-size: 0.85rem;
-      color: #5c4500;
+      font-size: 0.84rem;
+      color: #374151;
     }
   </style>
 </head>
 <body>
   <header>
     <h1>CarWill Fast Food</h1>
-    <p>Hechas al momento • Pide rápido por WhatsApp</p>
-    <a class="wa-header-btn" href="https://wa.me/573204145800?text=Hola%20CarWill%2C%20quiero%20hacer%20un%20pedido" target="_blank" rel="noopener">
-      WhatsApp: 320 414 5800
+    <p>Hechas al momento • Elige tu sede y pide por WhatsApp</p>
+
+    <div class="sede-box" id="selector-sede"></div>
+
+    <a class="wa-header-btn" id="wa-header" href="#" target="_blank" rel="noopener">
+      WhatsApp
     </a>
   </header>
 
   <main>
+    <div class="sede-info" id="info-sede"></div>
+    <div class="aviso-icopor" id="aviso-icopor"></div>
     <div class="filtros" id="filtros"></div>
     <div class="grid" id="catalogo"></div>
 
     <div class="nota-beta">
-      <strong>Versión Beta de prueba:</strong> vista previa del menú digital para validar estructura, precios y pedidos por WhatsApp antes de cargar todas las categorías.
+      <strong>Nota de estructura Beta:</strong> las categorías compartidas aparecen en ambas sedes; Empanadas, Arepas y Sushi están activos en Aures, y Pizzas quedó provisionalmente en Sede Principal hasta confirmar disponibilidad.
     </div>
   </main>
 
   <script>
-    const WHATSAPP_NUMERO = "573204145800";
+    (function () {
+      const sucursales = {
+        principal: {
+          id: "principal",
+          nombreCorto: "Sede Principal",
+          nombreCompleto: "CarWill Fast Food — Sede Principal",
+          zona: "Sede Principal",
+          whatsapp: "PENDIENTE_WHATSAPP_PRINCIPAL",
+          whatsappVisible: "Por confirmar",
+          notaIcopor: "Recuerda consultar costo adicional de empaque/icopor para llevar al confirmar tu pedido."
+        },
+        aures: {
+          id: "aures",
+          nombreCorto: "Aures",
+          nombreCompleto: "CarWill Fast Food — Aures",
+          zona: "Aures",
+          whatsapp: "573204145800",
+          whatsappVisible: "320 414 5800",
+          notaIcopor: "Para llevar tiene un costo adicional de icopor ($500 en empanadas/arepas; $800 en alitas, patacón y sushi)."
+        }
+      };
 
-    const platos = [
-      {
-        categoria: "Empanadas",
-        nombre: "1. Empanada de carne molida con queso",
-        descripcion: "Deliciosa carne molida sazonada con especias y queso.",
-        precios: [{ etiqueta: "Unidad", valor: "$5.000" }]
-      },
-      {
-        categoria: "Empanadas",
-        nombre: "2. Empanada de carne mechada",
-        descripcion: "Carne mechada jugosa y sazonada.",
-        precios: [{ etiqueta: "Unidad", valor: "$6.000" }]
-      },
-      {
-        categoria: "Empanadas",
-        nombre: "11. Empanada pabellón",
-        descripcion: "Carne mechada, caraotas (frijoles negros), queso, tajadas y huevos.",
-        precios: [{ etiqueta: "Unidad", valor: "$9.000" }]
-      },
-      {
-        categoria: "Arepas",
-        nombre: "1. La flaquita",
-        descripcion: "Arepa jamón y queso.",
-        precios: [{ etiqueta: "Unidad", valor: "$7.000" }]
-      },
-      {
-        categoria: "Arepas",
-        nombre: "6. La poderosa",
-        descripcion: "Arepa carne y pollo desmechado, chicharrón crocante, huevo de codorniz, queso, maicitos y guacamole.",
-        precios: [{ etiqueta: "Unidad", valor: "$18.000" }]
-      },
-      {
-        categoria: "Arepas",
-        nombre: "Reina pepiada",
-        descripcion: "Pollo desmechado, aguacate y mayonesa.",
-        precios: [{ etiqueta: "Especial", valor: "$12.000" }]
-      },
-      {
-        categoria: "Hamburguesas",
-        nombre: "Sencilla",
-        descripcion: "Pan artesanal, 120gm de carne o pechuga de pollo, queso, lechuga, tomate, cebolla grille, papa cabello de ángel y salsas.",
-        precios: [
-          { etiqueta: "Sencilla", valor: "$11.500" },
-          { etiqueta: "Combo (papa francesa y gaseosa)", valor: "$18.500" }
-        ]
-      },
-      {
-        categoria: "Hamburguesas",
-        nombre: "Especialidad 3.0",
-        descripcion: "Pan artesanal, 3 carnes o doble pechuga de pollo, lechuga, tomate, cebolla grille, papa cabello de ángel, huevo frito, tocineta, queso, maíz tierno, carne desmechada, chorizo y salsas.",
-        precios: [
-          { etiqueta: "Sencilla", valor: "$34.000" },
-          { etiqueta: "Combo (papa francesa y gaseosa)", valor: "$40.000" }
-        ]
+      const platos = [
+        {
+          categoria: "Empanadas",
+          sucursales: ["aures"],
+          nombre: "1. Empanada de carne molida con queso",
+          descripcion: "Deliciosa carne molida sazonada con especias y queso.",
+          precios: [{ etiqueta: "Unidad", valor: "$5.000" }]
+        },
+        {
+          categoria: "Empanadas",
+          sucursales: ["aures"],
+          nombre: "2. Empanada de carne mechada",
+          descripcion: "Carne mechada jugosa y sazonada.",
+          precios: [{ etiqueta: "Unidad", valor: "$6.000" }]
+        },
+        {
+          categoria: "Empanadas",
+          sucursales: ["aures"],
+          nombre: "3. Empanada de pollo",
+          descripcion: "Pollo desmechado sazonado al gusto.",
+          precios: [{ etiqueta: "Unidad", valor: "$6.000" }]
+        },
+        {
+          categoria: "Empanadas",
+          sucursales: ["aures"],
+          nombre: "4. Empanada italiana",
+          descripcion: "Pollo, jamón, maíz y queso.",
+          precios: [{ etiqueta: "Unidad", valor: "$7.000" }]
+        },
+        {
+          categoria: "Empanadas",
+          sucursales: ["aures"],
+          nombre: "5. Empanada mexicana",
+          descripcion: "Carne molida, chorizo y jalapeño.",
+          precios: [{ etiqueta: "Unidad", valor: "$6.000" }]
+        },
+        {
+          categoria: "Empanadas",
+          sucursales: ["aures"],
+          nombre: "7. Empanada ranchera",
+          descripcion: "Salchicha y queso derretido.",
+          precios: [{ etiqueta: "Unidad", valor: "$6.500" }]
+        },
+        {
+          categoria: "Empanadas",
+          sucursales: ["aures"],
+          nombre: "8. Empanada jamón con queso",
+          descripcion: "Jamón y queso derretido.",
+          precios: [{ etiqueta: "Unidad", valor: "$5.500" }]
+        },
+        {
+          categoria: "Empanadas",
+          sucursales: ["aures"],
+          nombre: "9. Empanada de chorizo",
+          descripcion: "Chorizo colombiano sazonado.",
+          precios: [{ etiqueta: "Unidad", valor: "$6.000" }]
+        },
+        {
+          categoria: "Empanadas",
+          sucursales: ["aures"],
+          nombre: "11. Empanada pabellón",
+          descripcion: "Carne mechada, caraotas (frijoles negros), queso, tajadas y huevos.",
+          precios: [{ etiqueta: "Unidad", valor: "$9.000" }]
+        },
+        {
+          categoria: "Arepas",
+          sucursales: ["aures"],
+          nombre: "1. La flaquita",
+          descripcion: "Arepa jamón y queso.",
+          precios: [{ etiqueta: "Unidad", valor: "$7.000" }]
+        },
+        {
+          categoria: "Arepas",
+          sucursales: ["aures"],
+          nombre: "2. La de mi ex",
+          descripcion: "Arepa jamón, huevo y queso.",
+          precios: [{ etiqueta: "Unidad", valor: "$8.000" }]
+        },
+        {
+          categoria: "Arepas",
+          sucursales: ["aures"],
+          nombre: "3. La carnudita",
+          descripcion: "Arepa carne desmechada, huevo y queso gratinado con maicitos.",
+          precios: [{ etiqueta: "Unidad", valor: "$12.000" }]
+        },
+        {
+          categoria: "Arepas",
+          sucursales: ["aures"],
+          nombre: "4. La pollita",
+          descripcion: "Arepa pollo desmechado, huevo y queso gratinado con maicitos.",
+          precios: [{ etiqueta: "Unidad", valor: "$12.000" }]
+        },
+        {
+          categoria: "Arepas",
+          sucursales: ["aures"],
+          nombre: "5. La pecadora",
+          descripcion: "Arepa mixta carne y pollo, huevo y queso.",
+          precios: [{ etiqueta: "Unidad", valor: "$14.000" }]
+        },
+        {
+          categoria: "Arepas",
+          sucursales: ["aures"],
+          nombre: "6. La poderosa",
+          descripcion: "Arepa carne y pollo desmechado, chicharrón crocante, huevo de codorniz, queso, maicitos y guacamole.",
+          precios: [{ etiqueta: "Unidad", valor: "$18.000" }]
+        },
+        {
+          categoria: "Arepas",
+          sucursales: ["aures"],
+          nombre: "7. La huevos pericos",
+          descripcion: "Arepa huevos pericos, jamón y queso.",
+          precios: [{ etiqueta: "Unidad", valor: "$9.000" }]
+        },
+        {
+          categoria: "Arepas",
+          sucursales: ["aures"],
+          nombre: "8. La tortillera",
+          descripcion: "Arepa huevos tortilla, jamón y queso.",
+          precios: [{ etiqueta: "Unidad", valor: "$8.500" }]
+        },
+        {
+          categoria: "Arepas",
+          sucursales: ["aures"],
+          nombre: "9. La ranchera",
+          descripcion: "Arepa huevos rancheros (pico de gallo, chorizo, jamón y queso).",
+          precios: [{ etiqueta: "Unidad", valor: "$10.000" }]
+        },
+        {
+          categoria: "Arepas",
+          sucursales: ["aures"],
+          nombre: "La Reina Pepiada (Especial)",
+          descripcion: "Pollo desmechado, aguacate y mayonesa.",
+          precios: [{ etiqueta: "Especial", valor: "$12.000" }]
+        },
+        {
+          categoria: "Arepas",
+          sucursales: ["aures"],
+          nombre: "Pabellón (Especial)",
+          descripcion: "Carne desmechada, caraotas negras, maduro y queso.",
+          precios: [{ etiqueta: "Especial", valor: "$14.000" }]
+        },
+        {
+          categoria: "Arepas",
+          sucursales: ["aures"],
+          nombre: "Dominó (Especial)",
+          descripcion: "Caraotas negras y queso blanco.",
+          precios: [{ etiqueta: "Especial", valor: "$8.000" }]
+        },
+        {
+          categoria: "Sushi",
+          sucursales: ["aures"],
+          nombre: "Sushi CarWill",
+          descripcion: "Relleno de arroz sushi, envuelto con aguacate, queso y camarón con topping de maní triturado.",
+          precios: [
+            { etiqueta: "12 bocados", valor: "$19.000" },
+            { etiqueta: "24 bocados (2 sabores)", valor: "$28.000" }
+          ]
+        },
+        {
+          categoria: "Sushi",
+          sucursales: ["aures"],
+          nombre: "Sushi Itto",
+          descripcion: "Relleno de arroz sushi, envuelto con plátano maduro y palmito de cangrejo con topping de aguacate.",
+          precios: [
+            { etiqueta: "12 bocados", valor: "$19.000" },
+            { etiqueta: "24 bocados (2 sabores)", valor: "$28.000" }
+          ]
+        },
+        {
+          categoria: "Sushi",
+          sucursales: ["aures"],
+          nombre: "Sushi Mary",
+          descripcion: "Relleno de arroz sushi, envuelto en queso, zanahoria y pollo con topping de caviar rojo.",
+          precios: [
+            { etiqueta: "12 bocados", valor: "$19.000" },
+            { etiqueta: "24 bocados (2 sabores)", valor: "$28.000" }
+          ]
+        },
+        {
+          categoria: "Sushi",
+          sucursales: ["aures"],
+          nombre: "Sushi Philadelphia",
+          descripcion: "Relleno de arroz sushi, envuelto en queso, salmón y aguacate con topping de platanito.",
+          precios: [
+            { etiqueta: "12 bocados", valor: "$19.000" },
+            { etiqueta: "24 bocados (2 sabores)", valor: "$28.000" }
+          ]
+        },
+        {
+          categoria: "Sushi",
+          sucursales: ["aures"],
+          nombre: "Sushi Tempura",
+          descripcion: "Relleno de arroz sushi, envuelto en queso, pepino, aguacate con topping de salsa.",
+          precios: [
+            { etiqueta: "12 bocados", valor: "$19.000" },
+            { etiqueta: "24 bocados (2 sabores)", valor: "$28.000" }
+          ]
+        },
+        {
+          categoria: "Alitas y Patacón",
+          sucursales: ["principal", "aures"],
+          nombre: "Alitas CarWill",
+          descripcion: "Acompañadas de papa a la francesa. Salsas: BBQ, Miel Mostaza, Búfalo o Cuba Libre.",
+          precios: [
+            { etiqueta: "x6 codos", valor: "$13.000" },
+            { etiqueta: "x12 codos", valor: "$24.500" },
+            { etiqueta: "x18 codos", valor: "$35.000" }
+          ]
+        },
+        {
+          categoria: "Alitas y Patacón",
+          sucursales: ["principal", "aures"],
+          nombre: "Patacón CarWill",
+          descripcion: "Maíz tierno, carne desmechada, hogao, lechuga, tomate, tocineta, papa cabello de ángel y salsas.",
+          precios: [
+            { etiqueta: "Sencilla", valor: "$18.000" },
+            { etiqueta: "Combo", valor: "$24.000" }
+          ]
+        },
+        {
+          categoria: "Hamburguesas",
+          sucursales: ["principal", "aures"],
+          nombre: "Hamburguesa Sencilla",
+          descripcion: "Pan artesanal, 120gm de carne o pechuga de pollo, queso, lechuga, tomate, cebolla grille, papa cabello de ángel y salsas.",
+          precios: [
+            { etiqueta: "Sencilla", valor: "$11.500" },
+            { etiqueta: "Combo (papa francesa y gaseosa)", valor: "$18.500" }
+          ]
+        },
+        {
+          categoria: "Hamburguesas",
+          sucursales: ["principal", "aures"],
+          nombre: "Especialidad 3.0",
+          descripcion: "Pan artesanal, 3 carnes o doble pechuga de pollo, lechuga, tomate, cebolla grille, papa cabello de ángel, huevo frito, tocineta, queso, maíz tierno, carne desmechada, chorizo y salsas.",
+          precios: [
+            { etiqueta: "Sencilla", valor: "$34.000" },
+            { etiqueta: "Combo (papa francesa y gaseosa)", valor: "$40.000" }
+          ]
+        },
+        {
+          categoria: "Pizzas",
+          sucursales: ["principal"],
+          nombre: "Pizza Tradicional (Muestra)",
+          descripcion: "Sabores tradicionales CarWill. (Provisional en Sede Principal; confirmar si aplica en Aures).",
+          precios: [
+            { etiqueta: "Personal", valor: "Ver carta" },
+            { etiqueta: "Mediana / Familiar", valor: "Ver carta" }
+          ]
+        },
+        {
+          categoria: "Bebidas y Extras",
+          sucursales: ["aures"],
+          nombre: "Bebidas (Carta Aures)",
+          descripcion: "Jugo Natural 250ml ($3.000) / 500ml ($4.000) • Gaseosa 250ml ($3.000) / 1.5L ($6.000) • Agua ($2.000).",
+          precios: [{ etiqueta: "Desde", valor: "$2.000" }]
+        },
+        {
+          categoria: "Bebidas y Extras",
+          sucursales: ["aures"],
+          nombre: "Adicionales y Extras (Carta Aures)",
+          descripcion: "Jalapeño o Salsa ($1.000) • Queso ($1.500) • Aguacate, Maduro o Caraotas ($2.000) • Pollo o Carne ($3.000).",
+          precios: [{ etiqueta: "Desde", valor: "$1.000" }]
+        }
+      ];
+
+      let sedeActiva = "aures";
+      let categoriaActiva = "Todos";
+
+      const selectorSedeEl = document.getElementById("selector-sede");
+      const waHeaderEl = document.getElementById("wa-header");
+      const infoSedeEl = document.getElementById("info-sede");
+      const avisoIcoporEl = document.getElementById("aviso-icopor");
+      const filtrosEl = document.getElementById("filtros");
+      const catalogoEl = document.getElementById("catalogo");
+
+      function obtenerPlatosDeSede() {
+        return platos.filter((p) => p.sucursales.includes(sedeActiva));
       }
-    ];
 
-    const categorias = ["Todos", ...new Set(platos.map((p) => p.categoria))];
-    let categoriaActiva = "Todos";
+      function construirLinkWhatsApp(texto) {
+        const sede = sucursales[sedeActiva];
+        const numeroLimpio = sede.whatsapp.replace(/\D/g, "");
+        if (!numeroLimpio) return "#";
+        return "https://wa.me/" + numeroLimpio + "?text=" + encodeURIComponent(texto);
+      }
 
-    const filtrosEl = document.getElementById("filtros");
-    const catalogoEl = document.getElementById("catalogo");
+      function renderSede() {
+        const sede = sucursales[sedeActiva];
+        selectorSedeEl.innerHTML = "";
 
-    function renderFiltros() {
-      filtrosEl.innerHTML = "";
-      categorias.forEach((cat) => {
-        const btn = document.createElement("button");
-        btn.className = "filtro-btn" + (cat === categoriaActiva ? " activo" : "");
-        btn.textContent = cat;
-        btn.onclick = () => {
-          categoriaActiva = cat;
-          renderFiltros();
-          renderCatalogo();
+        Object.values(sucursales).forEach((item) => {
+          const btn = document.createElement("button");
+          btn.className = "sede-btn" + (item.id === sedeActiva ? " activa" : "");
+          btn.textContent = item.nombreCorto;
+          btn.onclick = () => {
+            sedeActiva = item.id;
+            categoriaActiva = "Todos";
+            renderTodo();
+          };
+          selectorSedeEl.appendChild(btn);
+        });
+
+        const tieneNumero = Boolean(sede.whatsapp.replace(/\D/g, ""));
+        waHeaderEl.textContent = tieneNumero
+          ? `WhatsApp (${sede.nombreCorto}): ${sede.whatsappVisible}`
+          : `WhatsApp (${sede.nombreCorto}): Pendiente`;
+        waHeaderEl.href = construirLinkWhatsApp(
+          `Hola CarWill (${sede.nombreCorto}), quiero hacer un pedido.`
+        );
+        waHeaderEl.onclick = (e) => {
+          if (!tieneNumero) {
+            e.preventDefault();
+            alert("Falta agregar el número de WhatsApp de la Sede Principal en el código.");
+          }
         };
-        filtrosEl.appendChild(btn);
-      });
-    }
 
-    function construirLinkWhatsApp(plato) {
-      const resumenOpciones = plato.precios
-        .map((op) => `${op.etiqueta}: ${op.valor}`)
-        .join(" / ");
-      const texto = `Hola CarWill, quiero pedir: ${plato.nombre} (${resumenOpciones})`;
-      return `https://wa.me/${WHATSAPP_NUMERO}?text=${encodeURIComponent(texto)}`;
-    }
-
-    function renderCatalogo() {
-      catalogoEl.innerHTML = "";
-      const filtrados =
-        categoriaActiva === "Todos"
-          ? platos
-          : platos.filter((p) => p.categoria === categoriaActiva);
-
-      filtrados.forEach((plato) => {
-        const card = document.createElement("article");
-        card.className = "card";
-
-        const opcionesHtml = plato.precios
-          .map(
-            (op) => `
-              <div class="opcion-row">
-                <span>${op.etiqueta}</span>
-                <span class="precio">${op.valor}</span>
-              </div>
-            `
-          )
-          .join("");
-
-        card.innerHTML = `
-          <div>
-            <span class="cat-tag">${plato.categoria}</span>
-            <h2>${plato.nombre}</h2>
-            <p class="desc">${plato.descripcion}</p>
-            <div class="opciones">${opcionesHtml}</div>
-          </div>
-          <a class="pedir-btn" href="${construirLinkWhatsApp(plato)}" target="_blank" rel="noopener">
-            Pedir por WhatsApp
-          </a>
+        infoSedeEl.innerHTML = `
+          <span><strong>Viendo:</strong> ${sede.nombreCompleto}</span>
+          <span class="sede-badge">Menú filtrado por sede</span>
         `;
+        avisoIcoporEl.textContent = sede.notaIcopor;
+      }
 
-        catalogoEl.appendChild(card);
-      });
-    }
+      function renderFiltros() {
+        const disponibles = obtenerPlatosDeSede();
+        const categorias = ["Todos", ...new Set(disponibles.map((p) => p.categoria))];
 
-    renderFiltros();
-    renderCatalogo();
+        if (!categorias.includes(categoriaActiva)) {
+          categoriaActiva = "Todos";
+        }
+
+        filtrosEl.innerHTML = "";
+        categorias.forEach((cat) => {
+          const btn = document.createElement("button");
+          btn.className = "filtro-btn" + (cat === categoriaActiva ? " activo" : "");
+          btn.textContent = cat;
+          btn.onclick = () => {
+            categoriaActiva = cat;
+            renderFiltros();
+            renderCatalogo();
+          };
+          filtrosEl.appendChild(btn);
+        });
+      }
+
+      function renderCatalogo() {
+        const sede = sucursales[sedeActiva];
+        const tieneNumero = Boolean(sede.whatsapp.replace(/\D/g, ""));
+        const disponibles = obtenerPlatosDeSede();
+
+        const filtrados =
+          categoriaActiva === "Todos"
+            ? disponibles
+            : disponibles.filter((p) => p.categoria === categoriaActiva);
+
+        catalogoEl.innerHTML = "";
+
+        filtrados.forEach((plato) => {
+          const card = document.createElement("article");
+          card.className = "card";
+
+          const opcionesHtml = plato.precios
+            .map(
+              (op) => `
+                <div class="opcion-row">
+                  <span>${op.etiqueta}</span>
+                  <span class="precio">${op.valor}</span>
+                </div>
+              `
+            )
+            .join("");
+
+          const resumenOpciones = plato.precios
+            .map((op) => `${op.etiqueta}: ${op.valor}`)
+            .join(" / ");
+          const mensaje = `Hola CarWill (${sede.nombreCorto}), quiero pedir: ${plato.nombre} (${resumenOpciones})`;
+
+          card.innerHTML = `
+            <div>
+              <span class="cat-tag">${plato.categoria}</span>
+              <h2>${plato.nombre}</h2>
+              <p class="desc">${plato.descripcion}</p>
+              <div class="opciones">${opcionesHtml}</div>
+            </div>
+            <a class="pedir-btn" href="${construirLinkWhatsApp(mensaje)}" target="_blank" rel="noopener">
+              ${tieneNumero ? "Pedir por WhatsApp" : "WhatsApp pendiente"}
+            </a>
+          `;
+
+          const linkEl = card.querySelector(".pedir-btn");
+          linkEl.onclick = (e) => {
+            if (!tieneNumero) {
+              e.preventDefault();
+              alert("Agrega primero el número de WhatsApp de la Sede Principal en el código.");
+            }
+          };
+
+          catalogoEl.appendChild(card);
+        });
+      }
+
+      function renderTodo() {
+        renderSede();
+        renderFiltros();
+        renderCatalogo();
+      }
+
+      renderTodo();
+    })();
   </script>
 </body>
 </html>
